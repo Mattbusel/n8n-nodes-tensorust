@@ -1,0 +1,61 @@
+{
+  "name": "n8n-nodes-tensorust",
+  "version": "0.1.0",
+  "description": "n8n community node for Tensorust: restricted-party screening, LLM prices and bills, UAS airspace and Remote ID, SBOM attestation.",
+  "license": "MIT",
+  "homepage": "https://github.com/Mattbusel/n8n-nodes-tensorust#readme",
+  "keywords": [
+    "n8n-community-node-package",
+    "tensorust",
+    "sanctions",
+    "restricted-party-screening",
+    "llm-prices",
+    "uas",
+    "sbom"
+  ],
+  "author": {
+    "name": "Tensorust LLC",
+    "email": "mattbusel@tensorust.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mattbusel/n8n-nodes-tensorust.git"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "node --test test/unit.test.cjs",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/TensorustFeedApi.credentials.js",
+      "dist/credentials/TensorustPricesApi.credentials.js",
+      "dist/credentials/TensorustUasApi.credentials.js",
+      "dist/credentials/TensorustSbomApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Tensorust/Tensorust.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "*",
+    "eslint": "9.39.4",
+    "n8n-workflow": "^3.5.3",
+    "prettier": "3.8.3",
+    "release-it": "21.2.0",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
