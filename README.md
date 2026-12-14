@@ -13,6 +13,14 @@ n8n community node for the Tensorust APIs:
 
 Follow the [community node installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) and enter `n8n-nodes-tensorust`.
 
+Self-hosted n8n, from GitHub (builds on install), in your n8n custom extensions folder:
+
+```bash
+cd ~/.n8n/custom && npm install github:Mattbusel/n8n-nodes-tensorust
+```
+
+then restart n8n.
+
 ## Operations
 
 | Resource | Operation | API call |

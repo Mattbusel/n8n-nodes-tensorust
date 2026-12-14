@@ -29,7 +29,8 @@
     "lint:fix": "n8n-node lint --fix",
     "test": "node --test test/unit.test.cjs",
     "release": "n8n-node release",
-    "prepublishOnly": "n8n-node prerelease"
+    "prepublishOnly": "n8n-node prerelease",
+    "prepare": "npm run build"
   },
   "files": [
     "dist"
