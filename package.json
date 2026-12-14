@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-tensorust",
-  "version": "0.1.0",
-  "description": "n8n community node for Tensorust: restricted-party screening, LLM prices and bills, UAS airspace and Remote ID, SBOM attestation.",
+  "version": "0.2.0",
+  "description": "n8n community node for Tensorust: restricted-party screening, LLM prices, bills and model routing, UAS airspace and Remote ID, SBOM attestation.",
   "license": "MIT",
   "homepage": "https://github.com/Mattbusel/n8n-nodes-tensorust#readme",
   "keywords": [
@@ -11,7 +11,9 @@
     "restricted-party-screening",
     "llm-prices",
     "uas",
-    "sbom"
+    "sbom",
+    "llm-router",
+    "grounding"
   ],
   "author": {
     "name": "Tensorust LLC",
@@ -42,7 +44,8 @@
       "dist/credentials/TensorustFeedApi.credentials.js",
       "dist/credentials/TensorustPricesApi.credentials.js",
       "dist/credentials/TensorustUasApi.credentials.js",
-      "dist/credentials/TensorustSbomApi.credentials.js"
+      "dist/credentials/TensorustSbomApi.credentials.js",
+      "dist/credentials/TensorustRouterApi.credentials.js"
     ],
     "nodes": [
       "dist/nodes/Tensorust/Tensorust.node.js"

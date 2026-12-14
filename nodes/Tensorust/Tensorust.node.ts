@@ -12,6 +12,7 @@ import { restrictedPartyFields, restrictedPartyOperations } from './resources/re
 import { llmPriceFields, llmPriceOperations } from './resources/llmPrice';
 import { uasFields, uasOperations } from './resources/uas';
 import { sbomFields, sbomOperations } from './resources/sbom';
+import { routerFields, routerOperations } from './resources/router';
 
 export class Tensorust implements INodeType {
 	description: INodeTypeDescription = {
@@ -22,7 +23,7 @@ export class Tensorust implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Screen businesses against US restricted-party lists, price LLM usage, check UAS airspace and attest SBOMs',
+			'Screen businesses against US restricted-party lists, price and route LLM usage, check UAS airspace and attest SBOMs',
 		defaults: {
 			name: 'Tensorust',
 		},
@@ -50,6 +51,11 @@ export class Tensorust implements INodeType {
 				required: true,
 				displayOptions: { show: { resource: ['sbom'] } },
 			},
+			{
+				name: 'tensorustRouterApi',
+				required: true,
+				displayOptions: { show: { resource: ['router'] } },
+			},
 		],
 		properties: [
 			{
@@ -60,6 +66,7 @@ export class Tensorust implements INodeType {
 				options: [
 					{ name: 'Airspace (UAS)', value: 'uas' },
 					{ name: 'LLM Price', value: 'llmPrice' },
+					{ name: 'LLM Router', value: 'router' },
 					{ name: 'Restricted Party', value: 'restrictedParty' },
 					{ name: 'SBOM', value: 'sbom' },
 				],
@@ -73,6 +80,8 @@ export class Tensorust implements INodeType {
 			...uasFields,
 			...sbomOperations,
 			...sbomFields,
+			...routerOperations,
+			...routerFields,
 		],
 	};
 

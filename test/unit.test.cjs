@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { run, Tensorust } = require('./harness.cjs');
 
-const keys = { tensorustFeedApi: 'k_feed', tensorustPricesApi: 'k_prices', tensorustUasApi: 'k_uas', tensorustSbomApi: 'k_sbom' };
+const keys = { tensorustFeedApi: 'k_feed', tensorustPricesApi: 'k_prices', tensorustUasApi: 'k_uas', tensorustSbomApi: 'k_sbom', tensorustRouterApi: 'trk_router' };
 function mock(status = 200, body = { ok: true }) {
 	const seen = [];
 	const f = async (url, init) => {
@@ -25,6 +25,9 @@ const cases = [
 	[{ resource: 'uas', operation: 'ridAnalyze', body: { records: [] } }, 'POST', 'https://uas.tensorust.com/api/v1/rid/analyze', 'k_uas', { records: [] }],
 	[{ resource: 'sbom', operation: 'verify', receipt: '{"receipt":{}}' }, 'POST', 'https://sbom.tensorust.com/api/sbom/verify', 'k_sbom', { receipt: {} }],
 	[{ resource: 'sbom', operation: 'attest', project: 'acme/api', release: '1.0.0', sbom: '{"bomFormat":"CycloneDX"}' }, 'POST', 'https://sbom.tensorust.com/api/sbom/attest?project=acme%2Fapi&release=1.0.0', 'k_sbom', { bomFormat: 'CycloneDX' }],
+	[{ resource: 'router', operation: 'route', prompt: 'What is 2+2?', additionalFields: { models: 'openai/gpt-4o, openai/gpt-4o-mini' } }, 'POST', 'https://router.tensorust.com/v1/route', 'trk_router', { prompt: 'What is 2+2?', models: ['openai/gpt-4o', 'openai/gpt-4o-mini'] }],
+	[{ resource: 'router', operation: 'checkGrounding', source: 'Revenue was $5M.', answer: 'Revenue was $7M.' }, 'POST', 'https://router.tensorust.com/v1/grounding', 'trk_router', { source: 'Revenue was $5M.', answer: 'Revenue was $7M.' }],
+	[{ resource: 'router', operation: 'reportUsage', decisionId: 'dec_1', inputTokens: 10, outputTokens: 5 }, 'POST', 'https://router.tensorust.com/v1/usage', 'trk_router', { decision_id: 'dec_1', input_tokens: 10, output_tokens: 5 }],
 ];
 
 for (const [params, method, url, key, body] of cases) {
@@ -57,6 +60,6 @@ test('API errors become NodeApiError', async () => {
 
 test('description: one credential per resource, all operations have actions', () => {
 	const d = new Tensorust().description;
-	assert.deepEqual(d.credentials.map((c) => c.name), ['tensorustFeedApi', 'tensorustPricesApi', 'tensorustUasApi', 'tensorustSbomApi']);
+	assert.deepEqual(d.credentials.map((c) => c.name), ['tensorustFeedApi', 'tensorustPricesApi', 'tensorustUasApi', 'tensorustSbomApi', 'tensorustRouterApi']);
 	for (const p of d.properties.filter((x) => x.name === 'operation')) for (const o of p.options) assert.ok(o.action);
 });

@@ -8,6 +8,7 @@ const credClasses = {
 	tensorustPricesApi: require(path.join(dist, 'credentials/TensorustPricesApi.credentials.js')).TensorustPricesApi,
 	tensorustUasApi: require(path.join(dist, 'credentials/TensorustUasApi.credentials.js')).TensorustUasApi,
 	tensorustSbomApi: require(path.join(dist, 'credentials/TensorustSbomApi.credentials.js')).TensorustSbomApi,
+	tensorustRouterApi: require(path.join(dist, 'credentials/TensorustRouterApi.credentials.js')).TensorustRouterApi,
 };
 
 function defaults(credType) {

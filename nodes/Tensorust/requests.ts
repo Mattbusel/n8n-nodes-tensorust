@@ -1,12 +1,13 @@
 import type { IDataObject, IHttpRequestMethods } from 'n8n-workflow';
 
-export type Resource = 'restrictedParty' | 'llmPrice' | 'uas' | 'sbom';
+export type Resource = 'restrictedParty' | 'llmPrice' | 'uas' | 'sbom' | 'router';
 
 export const credentialFor: Record<Resource, string> = {
 	restrictedParty: 'tensorustFeedApi',
 	llmPrice: 'tensorustPricesApi',
 	uas: 'tensorustUasApi',
 	sbom: 'tensorustSbomApi',
+	router: 'tensorustRouterApi',
 };
 
 export interface TensorustRequest {
@@ -99,6 +100,42 @@ export function buildRequest(resource: Resource, operation: string, get: ParamGe
 				body: sbom,
 			};
 		}
+		case 'router:route': {
+			const models = String(extra.models ?? '')
+				.split(',')
+				.map((m) => m.trim())
+				.filter(Boolean);
+			return {
+				method: 'POST',
+				path: '/v1/route',
+				body: compact({
+					prompt: get('prompt') as string,
+					baseline: extra.baseline as string,
+					request_hash: extra.request_hash as string,
+					models: models.length ? models : undefined,
+				}),
+			};
+		}
+		case 'router:checkGrounding':
+			return {
+				method: 'POST',
+				path: '/v1/grounding',
+				body: compact({
+					source: get('source') as string,
+					answer: get('answer') as string,
+					question: get('question', '') as string,
+				}),
+			};
+		case 'router:reportUsage':
+			return {
+				method: 'POST',
+				path: '/v1/usage',
+				body: {
+					decision_id: get('decisionId') as string,
+					input_tokens: Number(get('inputTokens', 0)),
+					output_tokens: Number(get('outputTokens', 0)),
+				},
+			};
 		default:
 			throw new Error(`Unsupported operation ${operation} for ${resource}`);
 	}
