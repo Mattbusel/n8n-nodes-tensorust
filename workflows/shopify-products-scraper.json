@@ -1,0 +1,142 @@
+{
+  "id": "TnsAuditSample02",
+  "name": "Flag Shopify variants missing images or showing price drops",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a21",
+      "name": "Test manually"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{tensorustOfflineOnly:true}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a22",
+      "name": "Mark offline sample"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/tensorust~shopify-products-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "0.25"
+            },
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"allbirds.com\"\n  ],\n  \"rowType\": \"variant\",\n  \"maxProductsPerStore\": 8,\n  \"maxItems\": 25\n}",
+        "options": {
+          "timeout": 270000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a23",
+      "name": "Collect via shopify-products-scraper",
+      "disabled": true,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Any live response replaces the sample completely.\nconst minimum = 1\nconst DEMO = [\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"71\",\n    \"sku\": \"TS-S\",\n    \"image\": \"https://sample.example/0.jpg\",\n    \"observedDropPct\": 10\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"72\",\n    \"sku\": \"TS-M\",\n    \"image\": \"https://sample.example/0.jpg\",\n    \"observedDropPct\": 10\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"73\",\n    \"sku\": \"TS-L\",\n    \"image\": \"https://sample.example/1.jpg\",\n    \"observedDropPct\": null\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"74\",\n    \"sku\": \"TS-XL\",\n    \"image\": \"https://sample.example/2.jpg\",\n    \"observedDropPct\": 5\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"75\",\n    \"sku\": \"TS-XXL\",\n    \"image\": null,\n    \"observedDropPct\": null\n  }\n];\nconst items = $input.all().map(item=>item.json)\nconst sample = items.length===1 && items[0].tensorustOfflineOnly === true\nconst rows = sample ? DEMO : items\nif (!rows.length || rows.every(r=>r.error || !Object.keys(r).length)) throw Error('No usable rows. Inspect the run in Apify Console before retrying.')\nconst source = sample ? 'FICTIONAL SAMPLE' : 'Apify'\n// Pure transforms shared by the in-browser tools and n8n examples.\nfunction analyze(mode,rows,files,limit) {\n  if(!Number.isSafeInteger(limit)||limit<1||limit>1e9) throw Error('Enter a whole number from 1 to 1,000,000,000.')\n  for (const list of [rows,files]) if(!Array.isArray(list)||list.length>20000||!list.every(x=>x && typeof x==='object'&&!Array.isArray(x))) throw Error('Use a JSON array containing up to 20,000 records.')\n  if(!rows.length) throw Error('Add at least one record.')\n  const seen=new Set(), used=new Map(), matches=new Map(), out=[]\n  let ignored=0\n  const ok=n=>Number.isSafeInteger(n)&&n>=0\n  const id=v=>typeof v==='string'?v.trim():(ok(v)?String(v):'')\n  const eligible=n=>Number.isFinite(n)&&n>0\n  const ratio=n=>Number(n.toFixed(2))\n  const key=mode==='catalog'?'url':'shortCode'\n  for(const f of files){\n    const k=id(f[key])\n    if(!k||f.error||(mode==='reels'&&f.fileKind!=='video'))continue\n    if(matches.has(k))matches.set(k,null)\n    else matches.set(k,f)\n  }\n  function dimensions(f) {\n    return f && ok(f.width)&&ok(f.height)&&f.width>0&&f.height>0 ? f.width+' × '+f.height : ''\n  }\n  function original(f,label) {\n    const digest=id(f.sha256).toLowerCase()\n    if(!/^[\\da-f]{64}$/.test(digest))return ''\n    if(!used.has(digest)){used.set(digest,label);return ''}\n    return used.get(digest)\n  }\n  for (const row of rows) {\n    const store=id(row.store), v=id(row.variantId), sc=id(row.shortCode), job=id(row.jobId)\n    const k=mode==='salary'?job:mode==='catalog'?(store&&v?JSON.stringify([store,v]):''):sc\n    if (!k || row.error || row.resultType==='marketReport'|| seen.has(k) ||\n        (mode==='reels'&&row.isReel!==true&&!/^https:\\/\\/(?:www\\.)?instagram\\.com\\/reel\\//i.test(id(row.url)))) {ignored++;continue}\n    seen.add(k)\n\n      const sku=id(row.sku), photo=id(row.image), f=matches.get(photo)\n      const size=dimensions(f), valid=f&&/^image\\//i.test(id(f.contentType))&&f.typeMismatch!==true&&eligible(f.bytes)&&['ok','changed','unchanged','already_downloaded','duplicate'].includes(f.status)\n      const status=!photo?'Missing photo':f===null?'Multiple matches':!f?'No file record':\n        size&&Math.min(f.width,f.height)<limit?'Too small':!valid||!size?'Verify file':'Ready'\n      const drop=row.observedDropPct\n      out.push({'Store':store,'Variant':v,'SKU':sku,'Observed drop %':Number.isFinite(drop)&&drop>=0?drop:null,'Result':status})\n\n  }\n  if(mode==='reels')out.sort((a,b)=>(b['Per 1k']??-1)-(a['Per 1k']??-1))\n  if(mode==='salary')out.sort((a,b)=>(b['Minimum USD']??-1)-(a['Minimum USD']??-1))\n  if(!out.length)throw Error('No matching records. Check the export type and the required fields below.')\n  const totals={}\n  for(const r of out)totals[r.Result]=(totals[r.Result]||0)+1\n  return {out,ignored,totals}\n}\n\nconst input = analyze('catalog',rows,[],minimum)\nreturn input.out.map((r)=>({json:{source,...r,Result:r.Result==='Missing photo'?'Needs image':'Measure image', 'Dropped at least 10%':r['Observed drop %']==null?null:r['Observed drop %']>=10}}))\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        710,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a24",
+      "name": "Build audit table"
+    },
+    {
+      "parameters": {
+        "content": "## Flag Shopify variants missing images or showing price drops\n**Start free.** The collection node is disabled. Execute this workflow to check fictional rows.\n\n**Live data costs money.** Read [pricing and inputs](https://apify.com/tensorust/shopify-products-scraper?utm_source=n8n&utm_medium=workflow&utm_campaign=catalog_audit). Tensorust publishes the Actor and earns from use. Adjust the JSON body and use only authorized sources. Configure Header Auth (Authorization with a Bearer token) via n8n credentials and enable the HTTP node. Never paste credentials in workflow JSON. One manual run per click. Check Apify Console after timeouts before retrying.\n\nUse the last node’s output for your next step. [Audit exports locally](https://mattbusel.github.io/shopify-image-checker/).",
+        "width": 930,
+        "height": 330
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        -180
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a25",
+      "name": "How to run"
+    }
+  ],
+  "connections": {
+    "Test manually": {
+      "main": [
+        [
+          {
+            "node": "Mark offline sample",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark offline sample": {
+      "main": [
+        [
+          {
+            "node": "Collect via shopify-products-scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect via shopify-products-scraper": {
+      "main": [
+        [
+          {
+            "node": "Build audit table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -1,0 +1,26 @@
+name: Test public n8n imports offline
+on:
+  push:
+    branches: [verify/n8n-audits]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Import all five workflows and run the samples with networking disabled
+        run: |
+          docker pull docker.n8n.io/n8nio/n8n:latest
+          docker run --rm --network none --entrypoint sh -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_RUNNERS_MODE=internal -v "$PWD/workflows:/input:ro" docker.n8n.io/n8nio/n8n:latest -ec '
+            n8n --version
+            n8n import:workflow --separate --input=/input/
+            for i in 1 2 3 4 5; do
+              echo "Running example $i"
+              n8n execute --id=TnsAuditSample0$i --rawOutput > /tmp/result || { tail -c 900 /tmp/result; exit 1; }
+              grep -q "FICTIONAL SAMPLE" /tmp/result || { tail -c 900 /tmp/result; exit 1; }
+            done
+          '
