@@ -1,0 +1,142 @@
+{
+  "name": "Rank Instagram Reels by interactions per play",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a41",
+      "name": "Test manually"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{tensorustOfflineOnly:true}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a42",
+      "name": "Mark offline sample"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/tensorust~instagram-posts-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "0.25"
+            },
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"usernames\": [\n    \"nasa\"\n  ],\n  \"resultsLimit\": 6,\n  \"includeDetails\": true\n}",
+        "options": {
+          "timeout": 270000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a43",
+      "name": "Collect via instagram-posts-scraper",
+      "disabled": true,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Set the threshold here. Any live response replaces the sample completely.\nconst minimum = 1000\nconst DEMO = [\n  {\n    \"isReel\": true,\n    \"ownerUsername\": \"sample\",\n    \"shortCode\": \"clip-1\",\n    \"likesCount\": 260,\n    \"commentsCount\": 40,\n    \"videoPlayCount\": 10000\n  },\n  {\n    \"isReel\": true,\n    \"ownerUsername\": \"sample\",\n    \"shortCode\": \"clip-2\",\n    \"likesCount\": 240,\n    \"commentsCount\": 10,\n    \"videoPlayCount\": 5000\n  },\n  {\n    \"isReel\": true,\n    \"ownerUsername\": \"sample\",\n    \"shortCode\": \"clip-3\",\n    \"likesCount\": 0,\n    \"commentsCount\": 0,\n    \"videoPlayCount\": 1400\n  },\n  {\n    \"isReel\": true,\n    \"ownerUsername\": \"sample\",\n    \"shortCode\": \"clip-4\",\n    \"likesCount\": 11,\n    \"commentsCount\": 3,\n    \"videoPlayCount\": 82\n  },\n  {\n    \"isReel\": true,\n    \"ownerUsername\": \"sample\",\n    \"shortCode\": \"clip-5\",\n    \"likesCount\": null,\n    \"commentsCount\": 52,\n    \"videoPlayCount\": 4600\n  }\n];\nconst items = $input.all().map(item=>item.json)\nconst sample = items.length===1 && items[0].tensorustOfflineOnly === true\nconst rows = sample ? DEMO : items\nif (!rows.length || rows.every(r=>r.error || !Object.keys(r).length)) throw Error('No usable rows. Inspect the run in Apify Console before retrying.')\nconst source = sample ? 'FICTIONAL SAMPLE' : 'Apify'\n// Pure transforms shared by the in-browser tools and n8n examples.\nconst clean=v=>typeof v==='string'?v.trim():Number.isSafeInteger(v)?String(v):''\nconst seen=new Set()\nconst out=[]\nlet skipped=0\nconst count=n=>Number.isSafeInteger(n)&&n>=0\nfor(const row of rows){\n  const sc=clean(row.shortCode)\n  if(!sc||row.error||seen.has(sc)||(row.isReel!==true&&!/^https:\\/\\/(?:www\\.)?instagram\\.com\\/reel\\//i.test(clean(row.url)))){skipped++;continue}\n  seen.add(sc)\n  const {likesCount:l,commentsCount:c,videoPlayCount:p}=row\n  const measured=count(l)&&count(c)&&count(l+c)&&count(p)&&p>0\n  const valid=measured&&p>=minimum\n  out.push({source, shortCode:sc,creator:clean(row.ownerUsername),timestamp:clean(row.timestamp),\n    plays:count(p)?p:null, per1k:valid?Number((1000*(l+c)/p).toFixed(2)):null,\n    commentSharePct:valid&&l+c?Number((100*c/(l+c)).toFixed(2)):null,\n    result:valid?'Ranked':measured?'Low plays':'Missing counts'})\n}\nif(!out.length) throw Error('No Reels in this sample. Check the profile and post types.')\nout.sort((a,b)=>(b.per1k??-1)-(a.per1k??-1))\nreturn out.map(record=>({json:{...record,skippedRows:skipped}}))\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        710,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a44",
+      "name": "Build audit table"
+    },
+    {
+      "parameters": {
+        "content": "## Rank Instagram Reels by interactions per play\n**Start free.** The collection node is disabled. Execute this workflow to check fictional rows.\n\n**Live data costs money.** Read [pricing and inputs](https://apify.com/tensorust/instagram-posts-scraper?utm_source=n8n&utm_medium=workflow&utm_campaign=reels_audit). Tensorust publishes the Actor and earns from use. Adjust the JSON body and use only authorized sources. Configure Header Auth (Authorization with a Bearer token) via n8n credentials and enable the HTTP node. Never paste credentials in workflow JSON. One manual run per click. Check Apify Console after timeouts before retrying.\n\nUse the last node’s output for your next step. [Audit exports locally](https://mattbusel.github.io/reels-engagement-calculator/).",
+        "width": 930,
+        "height": 330
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        -180
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a45",
+      "name": "How to run"
+    }
+  ],
+  "connections": {
+    "Test manually": {
+      "main": [
+        [
+          {
+            "node": "Mark offline sample",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark offline sample": {
+      "main": [
+        [
+          {
+            "node": "Collect via instagram-posts-scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect via instagram-posts-scraper": {
+      "main": [
+        [
+          {
+            "node": "Build audit table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "description": "Rank Instagram Reels by interactions per play. Run the offline example first. Optional live collection uses the paid Apify Actor in the disabled HTTP Request node."
+}

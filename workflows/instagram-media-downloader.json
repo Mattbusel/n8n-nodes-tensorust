@@ -1,0 +1,142 @@
+{
+  "name": "Check Instagram videos for portrait 9:16 delivery",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a51",
+      "name": "Test manually"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{tensorustOfflineOnly:true}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a52",
+      "name": "Mark offline sample"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/tensorust~instagram-media-downloader/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "0.25"
+            },
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"postUrls\": [\n    \"https://www.instagram.com/reel/DglF0ynAp6d/\"\n  ]\n}",
+        "options": {
+          "timeout": 270000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a53",
+      "name": "Collect via instagram-media-downloader",
+      "disabled": true,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Any live response replaces the sample completely.\n\nconst DEMO = [\n  {\n    \"shortCode\": \"clip-1\",\n    \"fileKind\": \"video\",\n    \"contentType\": \"video/mp4\",\n    \"bytes\": 1350100,\n    \"width\": 1080,\n    \"height\": 1920\n  },\n  {\n    \"shortCode\": \"clip-2\",\n    \"fileKind\": \"video\",\n    \"contentType\": \"video/mp4\",\n    \"bytes\": 1350100,\n    \"width\": 1080,\n    \"height\": 1350\n  }\n];\nconst items = $input.all().map(item=>item.json)\nconst sample = items.length===1 && items[0].tensorustOfflineOnly === true\nconst rows = sample ? DEMO : items\nif (!rows.length || rows.every(r=>r.error || !Object.keys(r).length)) throw Error('No usable rows. Inspect the run in Apify Console before retrying.')\nconst source = sample ? 'FICTIONAL SAMPLE' : 'Apify'\n\nconst seen=new Map()\nreturn rows.filter(r=>r.fileKind==='video'||r.error).map((r,i)=>{\n  const {width:w,height:h,bytes,shortCode,sha256}=r\n  const measured=Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0\n  const video=!r.error&&r.fileKind==='video'&&String(r.contentType).toLowerCase().startsWith('video/')&&Number.isFinite(bytes)&&bytes>0\n  const digest=typeof sha256==='string'&&/^[a-f0-9]{64}$/i.test(sha256)?sha256.toLowerCase():null\n  const earlier=digest&&seen.get(digest)\n  if(video&&digest&&!earlier)seen.set(digest,i+1)\n  return {json:{source,row:i+1,shortCode:shortCode??null,duplicateRow:earlier??null,durationSec:r.durationSec??null,format:!video||!measured?'Verify clip':16*w===9*h?'9:16':'Other ratio'}}\n})\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        710,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a54",
+      "name": "Build audit table"
+    },
+    {
+      "parameters": {
+        "content": "## Check Instagram videos for portrait 9:16 delivery\n**Start free.** The collection node is disabled. Execute this workflow to check fictional rows.\n\n**Live data costs money.** Read [pricing and inputs](https://apify.com/tensorust/instagram-media-downloader?utm_source=n8n&utm_medium=workflow&utm_campaign=reels_audit). Tensorust publishes the Actor and earns from use. Adjust the JSON body and use only authorized sources. Configure Header Auth (Authorization with a Bearer token) via n8n credentials and enable the HTTP node. Never paste credentials in workflow JSON. One manual run per click. Check Apify Console after timeouts before retrying.\n\nUse the last node’s output for your next step. [Audit exports locally](https://mattbusel.github.io/reels-engagement-calculator/).",
+        "width": 930,
+        "height": 330
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        -180
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a55",
+      "name": "How to run"
+    }
+  ],
+  "connections": {
+    "Test manually": {
+      "main": [
+        [
+          {
+            "node": "Mark offline sample",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark offline sample": {
+      "main": [
+        [
+          {
+            "node": "Collect via instagram-media-downloader",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect via instagram-media-downloader": {
+      "main": [
+        [
+          {
+            "node": "Build audit table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "description": "Check Instagram videos for portrait 9:16 delivery. Run the offline example first. Optional live collection uses the paid Apify Actor in the disabled HTTP Request node."
+}

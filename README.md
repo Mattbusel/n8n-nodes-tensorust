@@ -9,6 +9,24 @@ n8n community node for the Tensorust APIs:
 
 [Installation](#installation) · [Operations](#operations) · [Credentials](#credentials) · [Compatibility](#compatibility)
 
+## Apify workflows for n8n
+
+Use these standalone workflows with the standard n8n nodes. No community package is needed. Download one JSON file and use **Import JSON** in n8n, then **Execute workflow**. The first run uses fictional records and makes no network request.
+
+| Workflow JSON | First result to check | Work with exported data |
+|---|---|---|
+| [Compare LinkedIn job salary floors](https://raw.githubusercontent.com/Mattbusel/n8n-nodes-tensorust/main/workflows/linkedin-jobs-scraper.json) | One true match and one ceiling-only match at $90,000 | [Open salary ranges tool](https://mattbusel.github.io/salary-range-checker/) |
+| [Flag Shopify variants missing images or showing price drops](https://raw.githubusercontent.com/Mattbusel/n8n-nodes-tensorust/main/workflows/shopify-products-scraper.json) | Which SKU needs an image and which prices dropped at least 10% | [Open product images tool](https://mattbusel.github.io/shopify-image-checker/) |
+| [Check product image size and duplicates](https://raw.githubusercontent.com/Mattbusel/n8n-nodes-tensorust/main/workflows/bulk-file-downloader.json) | A 400 px short edge fails an 800 px requirement. Duplicate files refer to the first row. | [Open product images tool](https://mattbusel.github.io/shopify-image-checker/) |
+| [Rank Instagram Reels by interactions per play](https://raw.githubusercontent.com/Mattbusel/n8n-nodes-tensorust/main/workflows/instagram-posts-scraper.json) | A Reel with 50 interactions per 1,000 plays outranks one with 30 | [Open reels tool](https://mattbusel.github.io/reels-engagement-calculator/) |
+| [Check Instagram videos for portrait 9:16 delivery](https://raw.githubusercontent.com/Mattbusel/n8n-nodes-tensorust/main/workflows/instagram-media-downloader.json) | One portrait 9:16 clip and one different crop | [Open reels tool](https://mattbusel.github.io/reels-engagement-calculator/) |
+
+**Use live data.** Tensorust earns revenue from these [paid Apify Actors](https://apify.com/tensorust?utm_source=n8n&utm_medium=github&utm_campaign=audits). Edit the input and review the Actor’s prices first. Store an Authorization header with a Bearer token in n8n’s Header Auth credential manager. Select it in the disabled HTTP Request node, then enable that node. Keep secrets out of workflow JSON. The examples request a maximum run charge of $0.25 per call and disable automatic retries. Check Apify Console before repeating a timed-out request.
+
+**Combine results.** Keep the original catalog and file records to match images by URL and reconcile SKUs. For Reels, pass only authorized post URLs to the media workflow. The browser tools above accept original Actor datasets, while each workflow’s final node produces a smaller table for filtering. Keep private asset links out of shared spreadsheets.
+
+[Verified in n8n 3.6.8](https://github.com/Mattbusel/n8n-nodes-tensorust/actions/runs/50336591321) with all five offline examples. Live HTTP calls require your own credentials.
+
 ## Installation
 
 Follow the [community node installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) and enter `n8n-nodes-tensorust`.

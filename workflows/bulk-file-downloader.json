@@ -1,0 +1,142 @@
+{
+  "name": "Check product image size and duplicates",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a31",
+      "name": "Test manually"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{tensorustOfflineOnly:true}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a32",
+      "name": "Mark offline sample"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/tensorust~bulk-file-downloader/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "0.25"
+            },
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"urls\": [\n    \"https://httpbin.org/image/png\",\n    \"https://httpbin.org/image/jpeg\"\n  ],\n  \"output\": \"both\"\n}",
+        "options": {
+          "timeout": 270000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a33",
+      "name": "Collect via bulk-file-downloader",
+      "disabled": true,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Set the threshold here. Any live response replaces the sample completely.\nconst minimum = 800\nconst DEMO = [\n  {\n    \"url\": \"https://sample.example/0.jpg\",\n    \"status\": \"ok\",\n    \"bytes\": 105200,\n    \"width\": 1200,\n    \"height\": 900,\n    \"contentType\": \"image/jpeg\",\n    \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n  },\n  {\n    \"url\": \"https://sample.example/1.jpg\",\n    \"status\": \"ok\",\n    \"bytes\": 105200,\n    \"width\": 800,\n    \"height\": 400,\n    \"contentType\": \"image/jpeg\",\n    \"sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n  },\n  {\n    \"url\": \"https://sample.example/2.jpg\",\n    \"status\": \"ok\",\n    \"bytes\": 105200,\n    \"width\": 1200,\n    \"height\": 900,\n    \"contentType\": \"image/jpeg\",\n    \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n  }\n];\nconst items = $input.all().map(item=>item.json)\nconst sample = items.length===1 && items[0].tensorustOfflineOnly === true\nconst rows = sample ? DEMO : items\nif (!rows.length || rows.every(r=>r.error || !Object.keys(r).length)) throw Error('No usable rows. Inspect the run in Apify Console before retrying.')\nconst source = sample ? 'FICTIONAL SAMPLE' : 'Apify'\n\nconst seen=new Map()\nreturn rows.map((r,i)=>{\n  const {width:w,height:h,bytes}=r\n  const edge=Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0?Math.min(w,h):null\n  const image=typeof r.contentType==='string'&&r.contentType.toLowerCase().startsWith('image/')&&!r.typeMismatch\n  const ok=['ok','changed','unchanged','already_downloaded','duplicate'].includes(r.status)&&image&&Number.isFinite(bytes)&&bytes>0\n  const digest=typeof r.sha256==='string'&&/^[a-f0-9]{64}$/i.test(r.sha256)?r.sha256.toLowerCase():null\n  const original=digest&&seen.get(digest)\n  const result=r.error?'Review error':edge&&edge<minimum?'Too small':!edge||!ok?'Verify file':original?'Reuse':'Ready'\n  if (result==='Ready' && digest)seen.set(digest,i+1)\n  return {json:{source,row:i+1,sourceIndex:r.sourceIndex??null,status:r.status??null,shortEdgePx:edge,minimum,reuseRow:original??null,result}}\n})\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        710,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a34",
+      "name": "Build audit table"
+    },
+    {
+      "parameters": {
+        "content": "## Check product image size and duplicates\n**Start free.** The collection node is disabled. Execute this workflow to check fictional rows.\n\n**Live data costs money.** Read [pricing and inputs](https://apify.com/tensorust/bulk-file-downloader?utm_source=n8n&utm_medium=workflow&utm_campaign=catalog_audit). Tensorust publishes the Actor and earns from use. Adjust the JSON body and use only authorized sources. Configure Header Auth (Authorization with a Bearer token) via n8n credentials and enable the HTTP node. Never paste credentials in workflow JSON. One manual run per click. Check Apify Console after timeouts before retrying.\n\nUse the last node’s output for your next step. [Audit exports locally](https://mattbusel.github.io/shopify-image-checker/).",
+        "width": 930,
+        "height": 330
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        -180
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a35",
+      "name": "How to run"
+    }
+  ],
+  "connections": {
+    "Test manually": {
+      "main": [
+        [
+          {
+            "node": "Mark offline sample",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark offline sample": {
+      "main": [
+        [
+          {
+            "node": "Collect via bulk-file-downloader",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect via bulk-file-downloader": {
+      "main": [
+        [
+          {
+            "node": "Build audit table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "description": "Check product image size and duplicates. Run the offline example first. Optional live collection uses the paid Apify Actor in the disabled HTTP Request node."
+}

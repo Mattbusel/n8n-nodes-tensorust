@@ -1,0 +1,142 @@
+{
+  "name": "Flag Shopify variants missing images or showing price drops",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a21",
+      "name": "Test manually"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{tensorustOfflineOnly:true}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a22",
+      "name": "Mark offline sample"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/tensorust~shopify-products-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "0.25"
+            },
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"allbirds.com\"\n  ],\n  \"rowType\": \"variant\",\n  \"maxProductsPerStore\": 8,\n  \"maxItems\": 25\n}",
+        "options": {
+          "timeout": 270000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a23",
+      "name": "Collect via shopify-products-scraper",
+      "disabled": true,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Any live response replaces the sample completely.\nconst minimumDropPct = 10\nconst DEMO = [\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"71\",\n    \"sku\": \"TS-S\",\n    \"image\": \"https://sample.example/0.jpg\",\n    \"observedDropPct\": 10\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"72\",\n    \"sku\": \"TS-M\",\n    \"image\": \"https://sample.example/0.jpg\",\n    \"observedDropPct\": 10\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"73\",\n    \"sku\": \"TS-L\",\n    \"image\": \"https://sample.example/1.jpg\",\n    \"observedDropPct\": null\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"74\",\n    \"sku\": \"TS-XL\",\n    \"image\": \"https://sample.example/2.jpg\",\n    \"observedDropPct\": 5\n  },\n  {\n    \"store\": \"sample.example\",\n    \"variantId\": \"75\",\n    \"sku\": \"TS-XXL\",\n    \"image\": null,\n    \"observedDropPct\": null\n  }\n];\nconst items = $input.all().map(item=>item.json)\nconst sample = items.length===1 && items[0].tensorustOfflineOnly === true\nconst rows = sample ? DEMO : items\nif (!rows.length || rows.every(r=>r.error || !Object.keys(r).length)) throw Error('No usable rows. Inspect the run in Apify Console before retrying.')\nconst source = sample ? 'FICTIONAL SAMPLE' : 'Apify'\n// Pure transforms shared by the in-browser tools and n8n examples.\nconst clean=v=>typeof v==='string'?v.trim():Number.isSafeInteger(v)?String(v):''\nconst seen=new Set()\nconst out=[]\nlet skipped=0\nfor(const row of rows){\n  const store=clean(row.store), variant=clean(row.variantId), k=JSON.stringify([store,variant])\n  if(!store || !variant || row.error || seen.has(k)){skipped++;continue}\n  seen.add(k)\n  const drop=Number.isFinite(row.observedDropPct)&&row.observedDropPct>=0?row.observedDropPct:null\n  out.push({source,store,variant,sku:clean(row.sku),observedDropPct:drop,\n    checkPrice:drop===null?null:drop>=minimumDropPct,\n    photo:clean(row.image)?'Measure image':'Missing image'})\n}\nif(!out.length) throw Error('Use variant rows with store and variantId.')\nreturn out.map(record=>({json:{...record,skippedRows:skipped}}))\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        710,
+        200
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a24",
+      "name": "Build audit table"
+    },
+    {
+      "parameters": {
+        "content": "## Flag Shopify variants missing images or showing price drops\n**Start free.** The collection node is disabled. Execute this workflow to check fictional rows.\n\n**Live data costs money.** Read [pricing and inputs](https://apify.com/tensorust/shopify-products-scraper?utm_source=n8n&utm_medium=workflow&utm_campaign=catalog_audit). Tensorust publishes the Actor and earns from use. Adjust the JSON body and use only authorized sources. Configure Header Auth (Authorization with a Bearer token) via n8n credentials and enable the HTTP node. Never paste credentials in workflow JSON. One manual run per click. Check Apify Console after timeouts before retrying.\n\nUse the last node’s output for your next step. [Audit exports locally](https://mattbusel.github.io/shopify-image-checker/).",
+        "width": 930,
+        "height": 330
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        -180
+      ],
+      "id": "2bc51b21-81c1-4cf8-bc60-ec507bc23a25",
+      "name": "How to run"
+    }
+  ],
+  "connections": {
+    "Test manually": {
+      "main": [
+        [
+          {
+            "node": "Mark offline sample",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark offline sample": {
+      "main": [
+        [
+          {
+            "node": "Collect via shopify-products-scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect via shopify-products-scraper": {
+      "main": [
+        [
+          {
+            "node": "Build audit table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "description": "Flag Shopify variants missing images or showing price drops. Run the offline example first. Optional live collection uses the paid Apify Actor in the disabled HTTP Request node."
+}
