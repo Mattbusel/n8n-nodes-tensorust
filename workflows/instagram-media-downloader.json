@@ -29,7 +29,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/tensorust~instagram-media-downloader/run-sync-get-dataset-items",
+        "url": "https://api.apify.com/v2/actors/tensorust~instagram-media-downloader/run-sync-get-dataset-items",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendQuery": true,
@@ -138,5 +138,6 @@
     "saveDataSuccessExecution": "none",
     "saveDataErrorExecution": "none",
     "saveManualExecutions": false
-  }
+  },
+  "description": "Check Instagram videos for portrait 9:16 delivery. Run the offline example first. Optional live collection uses the paid Apify Actor in the disabled HTTP Request node."
 }

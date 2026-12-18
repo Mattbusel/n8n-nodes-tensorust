@@ -14,10 +14,12 @@ jobs:
           persist-credentials: false
       - name: Import all five workflows and run the samples with networking disabled
         run: |
-          docker pull docker.n8n.io/n8nio/n8n:latest
-          docker run --rm --network none --entrypoint sh -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_RUNNERS_MODE=internal -v "$PWD/workflows:/input:ro" docker.n8n.io/n8nio/n8n:latest -ec '
+          docker pull docker.n8n.io/n8nio/n8n:3.6.8
+          docker run --rm --network none --entrypoint sh -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_RUNNERS_MODE=internal -v "$PWD/workflows:/input:ro" docker.n8n.io/n8nio/n8n:3.6.8 -ec '
             n8n --version
             n8n import:workflow --separate --input=/input/
+            n8n export:workflow --id=TnsAuditSample01 --output=/tmp/template.json
+            node -e "const [t]=require(\"/tmp/template.json\"); console.log(\"PUBLIC_TEMPLATE=\"+JSON.stringify({name:t.name,description:t.description,nodes:t.nodes,connections:t.connections,settings:t.settings,active:false}))"
             for i in 1 2 3 4 5; do
               echo "Running example $i"
               n8n execute --id=TnsAuditSample0$i --rawOutput > /tmp/result || { tail -c 900 /tmp/result; exit 1; }
